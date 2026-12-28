@@ -30,11 +30,14 @@ build() {
     echo "Bouncopus needs Apple's Command Line Tools to build itself. Run: xcode-select --install"
     return 1
   fi
-  # One build at a time; a lock older than 10 minutes is stale.
-  local lock="$DATA/build.lock"
-  find "$lock" -maxdepth 0 -mmin +10 -exec rmdir {} \; 2>/dev/null
-  mkdir "$lock" 2>/dev/null || { echo "A build is already running. Try again in a few seconds."; return 1; }
-  trap 'rmdir "$DATA/build.lock" 2>/dev/null' EXIT
+  # One build at a time. A lock left by a process that is gone does not count.
+  local owner; owner=$(cat "$DATA/build.lock" 2>/dev/null)
+  [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -f "$DATA/build.lock"
+  if ! /usr/bin/shlock -f "$DATA/build.lock" -p $$; then
+    echo "A build is already running. Try again in a few seconds."
+    return 1
+  fi
+  trap 'rm -f "$DATA/build.lock"' EXIT
   if "$HERE/scripts/build.sh" "$DIR" > "$DATA/build.log" 2>&1; then
     # Earlier versions are no longer needed.
     for d in "$DATA"/app/*; do [ "$d" = "$DIR" ] || rm -rf "$d"; done
@@ -58,7 +61,10 @@ start() {
 
 case "$CMD" in
   hook) # must stay silent and never fail
-    [ -e "$DATA/disabled" ] || [ -e "$FAILED" ] || start >/dev/null 2>&1 ;;
+    [ -e "$DATA/disabled" ] || [ -e "$FAILED" ] ||
+      # In its own session, so that closing Claude Code does not cut a build short.
+      /usr/bin/perl -MPOSIX -e 'fork and exit; POSIX::setsid(); exec @ARGV' "$0" "$DATA" start </dev/null >/dev/null 2>&1 ;;
+  start) start ;; # used by hook
   build) build ;;
   on)
     rm -f "$DATA/disabled" "$DATA"/build-failed-*

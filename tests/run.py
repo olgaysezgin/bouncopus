@@ -50,7 +50,11 @@ def check(name, get, want, timeout=14):
 
 manager = None
 try:
-    check("builds", lambda: cli("build"), (0, ""), 1)
+    data.mkdir()
+    dead = subprocess.Popen(["true"])
+    dead.wait()
+    (data / "build.lock").write_text(f"{dead.pid}\n")
+    check("builds, despite a lock left behind", lambda: cli("build"), (0, ""), 1)
     check("a second build does nothing", lambda: cli("build"), (0, ""), 1)
     put([session(i, "idle") for i in range(1, 12)])
     app = next((data / "app").glob("*/Bouncopus.app"))
