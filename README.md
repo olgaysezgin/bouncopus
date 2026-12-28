@@ -71,6 +71,7 @@ Bouncopus makes no network connections and collects nothing. It reads the sessio
 - The Dock reads an icon's label only at launch. When a session's title changes, its icon closes and reopens, and may move.
 - If a task ends while you are looking at its tab, the icon does not start bouncing after you leave.
 - Stopping Claude with Esc counts as finished.
+- Scripted runs (`claude -p`) also get an icon while they work.
 
 ## Development
 
