@@ -214,8 +214,9 @@ final class Manager: NSObject, NSApplicationDelegate {
     func finished(_ s: Session) {
         s.slot?.set(.idle)
         s.terminal.isFocused { [weak s] focused in
-            guard let s, s.status != "busy", !focused else { return }
-            s.slot?.set(.jump)
+            guard let s, s.status != "busy" else { return }
+            log("\(s.agent.pid!) \(focused ? "is in view, stays still" : "bounces")")
+            if !focused { s.slot?.set(.jump) }
         }
     }
 
@@ -229,7 +230,7 @@ final class Manager: NSObject, NSApplicationDelegate {
         for s in waiting {
             group.enter()
             s.terminal.isFocused { [weak s] focused in
-                if focused, s?.slot?.phase == .jump { s?.slot?.set(.idle) }
+                if focused, let s, s.slot?.phase == .jump { s.slot?.set(.idle); log("\(s.agent.pid!) was seen, stops") }
                 group.leave()
             }
         }
