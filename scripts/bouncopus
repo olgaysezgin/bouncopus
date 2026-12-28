@@ -1,0 +1,88 @@
+#!/bin/bash
+# Usage: bouncopus <data dir> hook|on|off|status|numbers [on|off]|build
+# Written for the bash 3.2 that ships with macOS.
+set -u
+DATA=${1:?data dir}; CMD=${2:-status}; ARG=${3:-}
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+
+[ "$(uname -s)" = Darwin ] || { [ "$CMD" = hook ] || echo "Bouncopus only runs on macOS."; exit 0; }
+mkdir -p "$DATA" || exit 0
+
+HASH=$(cat "$HERE"/Sources/*.swift "$HERE/scripts/build.sh" | /usr/bin/shasum -a 256 | cut -c1-12)
+DIR="$DATA/app/$HASH"; APP="$DIR/Bouncopus.app"; FAILED="$DATA/build-failed-$HASH"
+
+# Prints "<pid> <hash>" of the running manager.
+running() {
+  local p h
+  read -r p h 2>/dev/null < "$DATA/pid" || return 1
+  case "$(ps -o command= -p "$p" 2>/dev/null)" in *Bouncopus.app/Contents/MacOS/manager*) echo "$p $h" ;; *) return 1 ;; esac
+}
+
+stop() {
+  local r p; r=$(running) || return 0; p=${r% *}
+  kill "$p" 2>/dev/null
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || return 0; sleep 0.2; done
+}
+
+build() {
+  [ -d "$APP" ] && return 0
+  if ! xcode-select -p >/dev/null 2>&1; then
+    echo "Bouncopus needs Apple's Command Line Tools to build itself. Run: xcode-select --install"
+    return 1
+  fi
+  # One build at a time; a lock older than 10 minutes is stale.
+  local lock="$DATA/build.lock"
+  find "$lock" -maxdepth 0 -mmin +10 -exec rmdir {} \; 2>/dev/null
+  mkdir "$lock" 2>/dev/null || { echo "A build is already running. Try again in a few seconds."; return 1; }
+  trap 'rmdir "$DATA/build.lock" 2>/dev/null' EXIT
+  if "$HERE/scripts/build.sh" "$DIR" > "$DATA/build.log" 2>&1; then
+    # Earlier versions are no longer needed.
+    for d in "$DATA"/app/*; do [ "$d" = "$DIR" ] || rm -rf "$d"; done
+    rm -f "$DATA"/build-failed-*
+  else
+    touch "$FAILED"
+    echo "The build failed. Details: $DATA/build.log"
+    return 1
+  fi
+}
+
+start() {
+  local r; if r=$(running); then
+    [ "${r#* }" = "$HASH" ] && return 0
+    stop # an older version is running
+  fi
+  local c; c=$(command -v claude) && echo "$c" > "$DATA/claude-path"
+  build || return 1
+  /usr/bin/open -g "$APP"
+}
+
+case "$CMD" in
+  hook) # must stay silent and never fail
+    [ -e "$DATA/disabled" ] || [ -e "$FAILED" ] || start >/dev/null 2>&1 ;;
+  build) build ;;
+  on)
+    rm -f "$DATA/disabled" "$DATA"/build-failed-*
+    start && echo "Bouncopus is on. An octopus appears when a session starts working." ;;
+  off)
+    touch "$DATA/disabled"; stop
+    echo "Bouncopus is off. Turn it back on with /bouncopus:on." ;;
+  numbers)
+    case "$ARG" in
+      on) touch "$DATA/numbers" ;;
+      off) rm -f "$DATA/numbers" ;;
+      *) if [ -e "$DATA/numbers" ]; then rm -f "$DATA/numbers"; else touch "$DATA/numbers"; fi ;;
+    esac
+    [ -e "$DATA/numbers" ] && echo "Icon numbers are on." || echo "Icon numbers are off."
+    if running >/dev/null; then stop; start; fi ;;
+  status)
+    if [ -e "$DATA/disabled" ]; then echo "State: off (/bouncopus:on turns it on)"
+    elif running >/dev/null; then echo "State: running"
+    elif [ -e "$FAILED" ]; then echo "State: the build failed, see $DATA/build.log. /bouncopus:on tries again"
+    elif [ -d "$APP" ]; then echo "State: ready, starts with your next message"
+    else echo "State: not built yet, builds with your next message"; fi
+    xcode-select -p >/dev/null 2>&1 || echo "Missing: Apple's Command Line Tools. Run: xcode-select --install"
+    claude agents --json >/dev/null 2>&1 || echo "Missing: this Claude Code cannot list sessions (claude agents --json). Update Claude Code"
+    [ -e "$DATA/bouncopus.log" ] && { echo "Last log lines:"; tail -5 "$DATA/bouncopus.log"; } ;;
+  *) echo "Unknown command: $CMD" ;;
+esac
+exit 0

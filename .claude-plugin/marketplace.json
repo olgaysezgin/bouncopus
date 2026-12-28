@@ -1,0 +1,12 @@
+{
+  "name": "bouncopus",
+  "description": "Bouncopus: an octopus in the macOS Dock for every Claude Code session",
+  "owner": { "name": "olgaysezgin" },
+  "plugins": [
+    {
+      "name": "bouncopus",
+      "source": "./",
+      "description": "Every Claude Code session gets its own octopus in the macOS Dock. It wiggles while working and bounces when it needs you."
+    }
+  ]
+}

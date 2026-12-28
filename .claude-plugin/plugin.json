@@ -1,0 +1,11 @@
+{
+  "name": "bouncopus",
+  "displayName": "Bouncopus",
+  "version": "0.1.0",
+  "description": "Every Claude Code session gets its own octopus in the macOS Dock. It wiggles while working and bounces when it needs you.",
+  "author": { "name": "olgaysezgin", "url": "https://github.com/olgaysezgin" },
+  "homepage": "https://github.com/olgaysezgin/bouncopus",
+  "repository": "https://github.com/olgaysezgin/bouncopus",
+  "license": "MIT",
+  "keywords": ["macos", "dock", "sessions", "status", "octopus"]
+}

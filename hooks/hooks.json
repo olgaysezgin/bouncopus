@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/bouncopus",
+            "args": ["${CLAUDE_PLUGIN_DATA}", "hook"],
+            "async": true,
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}
