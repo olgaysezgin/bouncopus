@@ -2,6 +2,10 @@
 
 Every Claude Code session gets its own octopus in your macOS Dock. It wiggles while working and bounces when it needs you.
 
+<img src="docs/demo.gif" width="664" alt="Six octopuses in the macOS Dock move their legs. The blue one starts to bounce, then the purple one.">
+
+They come in ten colors:
+
 <p>
 <img src="docs/octo-0.png" width="64" alt="Coral octopus"><img src="docs/octo-1.png" width="64" alt="Blue octopus"><img src="docs/octo-2.png" width="64" alt="Gray octopus"><img src="docs/octo-3.png" width="64" alt="Red octopus"><img src="docs/octo-4.png" width="64" alt="Purple octopus"><img src="docs/octo-5.png" width="64" alt="Pink octopus"><img src="docs/octo-6.png" width="64" alt="Teal octopus"><img src="docs/octo-7.png" width="64" alt="Green octopus"><img src="docs/octo-8.png" width="64" alt="Yellow octopus"><img src="docs/octo-9.png" width="64" alt="White octopus">
 </p>
